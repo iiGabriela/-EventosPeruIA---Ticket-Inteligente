@@ -44,6 +44,8 @@ En una base vacía, ejecutar en orden los scripts de `EventosIAPeru.Core/Infrast
 Si la base ya existía, aplicar solo los scripts de cambios que falten:
 `Auth_Email.sql`, `US14_Notificacion.sql`, `US01_Dni.sql`, `US11_FnVentasPorEvento.sql`, `Seguridad_FirebaseUid.sql`.
 
+**Supabase (seguridad):** ejecutar también `Seguridad_RLS.sql`. Activa Row Level Security en todas las tablas y quita los permisos de los roles `anon` y `authenticated`, así nadie puede leer ni modificar datos por la API REST automática de Supabase. La API .NET no se ve afectada porque se conecta como dueña de las tablas.
+
 ### Usar Ollama en lugar de Gemini
 
 Cambia `AI:Provider` a `"Ollama"` en `appsettings.json` y descarga los modelos: `ollama pull nomic-embed-text` y `ollama pull qwen2.5:7b`.
