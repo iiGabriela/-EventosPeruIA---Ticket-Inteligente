@@ -50,6 +50,23 @@ namespace EventosIAPeru.Core.Core.Services
             return (eventosDTO, total);
         }
 
+        /// <summary>US-13: eventos ya realizados con el promedio de sus reseñas, para poder leerlas.</summary>
+        public async Task<(IEnumerable<EventoDTO> Eventos, int Total)> GetEventosRealizados(int pagina, int tamanoPagina)
+        {
+            pagina = Math.Max(pagina, 1);
+            tamanoPagina = Math.Clamp(tamanoPagina, 1, 24);
+            var (eventos, total) = await _eventoRepository.GetEventosRealizados(pagina, tamanoPagina);
+            var vendidas = await _eventoRepository.GetEntradasVendidas(eventos.Select(e => e.EventoId));
+            var lista = eventos.Select(e =>
+            {
+                var dto = MapearEvento(e, vendidas.GetValueOrDefault(e.EventoId));
+                dto.TotalResenas = e.ResenaEvento.Count;
+                dto.PromedioResenas = e.ResenaEvento.Count == 0 ? null : Math.Round(e.ResenaEvento.Average(r => (double)r.Calificacion), 1);
+                return dto;
+            }).ToList();
+            return (lista, total);
+        }
+
         public async Task<EventoDTO?> GetEventoById(int id, string? emailUsuario)
         {
             var evento = await _eventoRepository.GetEventoById(id);

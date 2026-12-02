@@ -26,5 +26,8 @@ namespace EventosIAPeru.Core.Core.DTOs
         public bool Agotado { get; set; }
         public bool Finalizado { get; set; }
         public bool DisponibleParaCompra { get; set; }
+        // Solo en "Eventos realizados": promedio y cantidad de reseñas
+        public double? PromedioResenas { get; set; }
+        public int TotalResenas { get; set; }
     }
 }

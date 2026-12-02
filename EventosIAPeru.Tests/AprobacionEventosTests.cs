@@ -85,3 +85,27 @@ public class AprobacionEventosTests
         Assert.Equal("Lucía R.", Assert.Single(lista).UsuarioNombre);
     }
 }
+
+/// <summary>US-13: los eventos que ya terminaron se pueden encontrar para leer sus reseñas.</summary>
+public class EventosRealizadosTests
+{
+    [Fact]
+    public async Task Eventos_realizados_traen_el_promedio_de_sus_resenas()
+    {
+        var repo = new Mock<IEventoRepository>();
+        var pasado = new Evento { EventoId = 3, Nombre = "Feria", Estado = "PUBLICADO", EstadoModeracion = "CONFORME", FechaInicio = DateTime.UtcNow.AddDays(-2), FechaFin = DateTime.UtcNow.AddDays(-1),
+            ResenaEvento = new List<ResenaEvento> { new() { Calificacion = 5 }, new() { Calificacion = 4 } } };
+        repo.Setup(r => r.GetEventosRealizados(1, 6)).ReturnsAsync((new List<Evento> { pasado }, 1));
+        repo.Setup(r => r.GetEntradasVendidas(It.IsAny<IEnumerable<int>>())).ReturnsAsync(new Dictionary<int, int>());
+        var servicio = new EventoService(repo.Object, new Mock<ICategoriaRepository>().Object, new Mock<IUsuarioRepository>().Object, new Mock<INotificacionService>().Object, new Mock<INotificadorAforo>().Object);
+
+        var (eventos, total) = await servicio.GetEventosRealizados(1, 6);
+
+        var evento = Assert.Single(eventos);
+        Assert.Equal(1, total);
+        Assert.Equal(4.5, evento.PromedioResenas);
+        Assert.Equal(2, evento.TotalResenas);
+        Assert.True(evento.Finalizado);
+        Assert.False(evento.DisponibleParaCompra);
+    }
+}

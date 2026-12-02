@@ -113,6 +113,23 @@ namespace EventosIAPeru.Core.Infrastructure.Repositories
         }
 
         /// <summary>Entradas vendidas (compras CONFIRMADAS) por evento.</summary>
+        public async Task<(List<Evento> Eventos, int Total)> GetEventosRealizados(int pagina, int tamanoPagina)
+        {
+            var ahora = DateTime.UtcNow;
+            var query = _dbContext.Evento
+                                  .AsNoTracking()
+                                  .Where(e => e.Estado == "PUBLICADO" && e.EstadoModeracion == "CONFORME" && e.FechaFin <= ahora);
+            var total = await query.CountAsync();
+            var eventos = await query.Include(e => e.Categoria)
+                                     .Include(e => e.Organizador)
+                                     .Include(e => e.ResenaEvento)
+                                     .OrderByDescending(e => e.FechaFin)
+                                     .Skip((pagina - 1) * tamanoPagina)
+                                     .Take(tamanoPagina)
+                                     .ToListAsync();
+            return (eventos, total);
+        }
+
         public async Task<Dictionary<int, int>> GetEntradasVendidas(IEnumerable<int> eventoIds)
         {
             var ids = eventoIds.Distinct().ToList();
