@@ -37,6 +37,15 @@ namespace EventosIAPeru.API.Controllers
             return Ok(new { total, mensaje, eventos });
         }
 
+        /// <summary>US-13: eventos que ya se realizaron, con el promedio de sus reseñas (público).</summary>
+        [HttpGet("realizados")]
+        [AllowAnonymous]
+        public async Task<IActionResult> GetEventosRealizados([FromQuery] int pagina = 1, [FromQuery] int tamanoPagina = 6)
+        {
+            var (eventos, total) = await _eventoService.GetEventosRealizados(pagina, tamanoPagina);
+            return Ok(new { total, eventos });
+        }
+
         /// <summary>US-10: recomendaciones personalizadas para el asistente autenticado.</summary>
         [HttpGet("recomendados")]
         public async Task<IActionResult> GetRecomendados([FromQuery] int cantidad = 6)

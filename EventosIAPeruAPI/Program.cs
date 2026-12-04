@@ -162,6 +162,24 @@ var app = builder.Build();
 // Middleware propio: errores no controlados -> JSON { mensaje } sin trazas internas
 app.UseMiddleware<ManejoErroresMiddleware>();
 
+// OWASP A05: cabeceras de seguridad en todas las respuestas de la API
+app.Use(async (context, next) =>
+{
+    var h = context.Response.Headers;
+    h["X-Content-Type-Options"] = "nosniff";                 // el navegador no adivina tipos de archivo
+    h["X-Frame-Options"] = "DENY";                           // nadie puede meter la API en un iframe
+    h["Referrer-Policy"] = "no-referrer";
+    h["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()";
+    // La API solo devuelve JSON; Swagger (solo en Development) necesita sus scripts
+    if (!context.Request.Path.StartsWithSegments("/swagger"))
+        h["Content-Security-Policy"] = "default-src 'none'; frame-ancestors 'none'";
+    await next();
+});
+
+// En producción el navegador recuerda que la API solo se usa por HTTPS
+if (!app.Environment.IsDevelopment())
+    app.UseHsts();
+
 // Swagger UI en /swagger (solo Development)
 if (app.Environment.IsDevelopment())
 {

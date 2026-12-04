@@ -7,6 +7,8 @@ namespace EventosIAPeru.Core.Core.Interfaces
     {
         Task<(IEnumerable<Evento> Eventos, int Total)> BuscarEventos(FiltroEventoDTO filtro);
         Task<Evento?> GetEventoById(int id);
+        /// <summary>US-13: eventos aprobados que ya terminaron, con sus reseñas, del más reciente al más antiguo.</summary>
+        Task<(List<Evento> Eventos, int Total)> GetEventosRealizados(int pagina, int tamanoPagina);
         Task<IEnumerable<Evento>> GetEventosByOrganizador(int organizadorId);
         Task<Dictionary<int, int>> GetEntradasVendidas(IEnumerable<int> eventoIds);
         Task<bool> CreateEvento(Evento evento);
