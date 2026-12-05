@@ -37,6 +37,11 @@ public class CompraService : ICompraService
         if (dto.Asistentes.Any(a => string.IsNullOrWhiteSpace(a.TitularNombre) || string.IsNullOrWhiteSpace(a.TitularDocumento)))
             return ResultadoOperacion.Invalido("Cada entrada debe tener nombre y documento del titular.");
 
+        // Cada entrada es de una persona distinta: no se repite el documento en la misma reserva
+        // (el frontend también lo avisa, pero la regla vive en el servidor para que no se salte llamando a la API)
+        if (dto.Asistentes.Select(a => a.TitularDocumento.Trim().ToUpperInvariant()).Distinct().Count() != dto.Asistentes.Count)
+            return ResultadoOperacion.Invalido("No repitas el documento de un titular en la misma reserva.");
+
         var metodos = new[] { "TARJETA", "YAPE", "PLIN" };
         if (!metodos.Contains(dto.MetodoPago?.ToUpper()))
             return ResultadoOperacion.Invalido("Método de pago no válido.");

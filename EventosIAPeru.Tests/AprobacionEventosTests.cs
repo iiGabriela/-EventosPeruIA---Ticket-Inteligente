@@ -109,3 +109,25 @@ public class EventosRealizadosTests
         Assert.False(evento.DisponibleParaCompra);
     }
 }
+
+/// <summary>US-06: no se repite el documento de un titular en la misma reserva.</summary>
+public class CompraDocumentoRepetidoTests
+{
+    [Fact]
+    public async Task No_permite_el_mismo_documento_dos_veces_en_una_reserva()
+    {
+        var compras = new Mock<ICompraRepository>();
+        var usuarios = new Mock<IUsuarioRepository>();
+        usuarios.Setup(r => r.GetUsuarioByEmail("ana@test.com")).ReturnsAsync(new Usuario { UsuarioId = 1, Estado = "ACTIVO" });
+        var servicio = new CompraService(compras.Object, usuarios.Object, new Mock<IQrService>().Object, new Mock<INotificadorAforo>().Object);
+
+        var resultado = await servicio.CrearCompra("ana@test.com", new CrearCompraDTO
+        {
+            EventoId = 7, Cantidad = 2, MetodoPago = "YAPE",
+            Asistentes = new() { new AsistenteEntradaDTO { TitularNombre = "Ana", TitularDocumento = "12345678" }, new AsistenteEntradaDTO { TitularNombre = "Luis", TitularDocumento = " 12345678 " } }
+        });
+
+        Assert.False(resultado.Exito);
+        compras.Verify(r => r.CrearCompraConEntradas(It.IsAny<Compra>(), It.IsAny<int>()), Times.Never);
+    }
+}
