@@ -45,6 +45,7 @@ public class NotificacionRepository : INotificacionRepository
             .Include(c => c.Evento)
             .Where(c => c.Estado == "CONFIRMADA"
                      && c.Evento.Estado == "PUBLICADO"
+                     && c.Evento.EstadoModeracion == "CONFORME"
                      && c.Evento.FechaInicio > desde
                      && c.Evento.FechaInicio <= hasta);
 
@@ -71,6 +72,13 @@ public class NotificacionRepository : INotificacionRepository
             .Where(u => u.Estado == "ACTIVO" && u.Rol.Any(r => r.Nombre == "ADMINISTRADOR"))
             .Select(u => u.UsuarioId)
             .ToListAsync();
+    }
+
+    public async Task EliminarRecordatoriosEvento(int eventoId)
+    {
+        await _dbContext.Notificacion
+            .Where(n => n.EventoId == eventoId && n.Titulo == "Recordatorio de evento")
+            .ExecuteDeleteAsync();
     }
 
     public async Task CrearNotificaciones(IEnumerable<Notificacion> notificaciones)

@@ -10,6 +10,7 @@ public interface INotificacionRepository
     Task<List<Compra>> GetComprasDeEventosProximos(DateTime desde, DateTime hasta, int? usuarioId = null);
     Task<List<int>> GetUsuariosConCompraConfirmada(int eventoId);
     Task<List<int>> GetAdministradoresActivos();
+    Task EliminarRecordatoriosEvento(int eventoId);
     Task CrearNotificaciones(IEnumerable<Notificacion> notificaciones);
     Task MarcarComoLeida(Notificacion notificacion);
     Task MarcarTodasComoLeidas(int usuarioId);

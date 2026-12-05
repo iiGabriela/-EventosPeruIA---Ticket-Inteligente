@@ -1,16 +1,16 @@
 # US-16: recuperación de información de eventos
 
-El chat depende de `IChatClient` (Microsoft.Extensions.AI). El proveedor puede ser Ollama o Gemini con endpoint compatible con OpenAI; los embeddings se generan con el mismo proveedor elegido (Gemini por su API REST u Ollama en local). No se envían herramientas al modelo.
+El chat depende de `IChatClient` (Microsoft.Extensions.AI). El proveedor puede ser Ollama o Gemini con endpoint compatible con OpenAI; los embeddings se generan con el mismo proveedor elegido (Gemini por su API REST u Ollama en local). El chatbot clásico y el agente consultan el mismo índice de eventos.
 
 ## Configuración
 
-En `appsettings.json`, `AI:Provider` selecciona el proveedor. Cada proveedor define `Endpoint`, `ChatModel` y `ApiKey` (Ollama local no requiere una clave real). Para Gemini, usar endpoint `https://generativelanguage.googleapis.com/v1beta/openai/` y configurar modelo y clave. La API falla al iniciar si faltan los valores obligatorios de Gemini.
+En `appsettings.json`, `AI:Provider` selecciona el proveedor. Cada proveedor define `Endpoint`, `ChatModel` y `ApiKey` (Ollama local no requiere una clave real). Para Gemini, usar endpoint `https://generativelanguage.googleapis.com/v1beta/openai/` y configurar modelo y clave. La API arranca aunque falte la clave de Gemini. El asistente devuelve HTTP 503 si el proveedor no está disponible.
 
 `AI:Gemini:EmbeddingModel` o `AI:Ollama:EmbeddingModel` define el modelo de embeddings; `AI:EmbeddingDimensions` debe coincidir con su dimensión (768 para nomic-embed-text). `AI:TopK` limita las fuentes (1–10); `AI:MinScore` define la similitud coseno mínima (0.6 por defecto; ajustar con preguntas representativas).
 
 ## Indexación y vigencia
 
-Un worker actualiza al iniciar y cada 30 segundos, en lotes de hasta 20 eventos pendientes. Solo indexa eventos publicados, no desactivados y no finalizados. Cambios nuevos pueden tardar varios ciclos si hay muchos eventos pendientes. `POST /api/Chat/reindexar` procesa un lote manualmente y exige un administrador activo; en Development admite X-User-Email como el resto de la aplicación.
+Un worker actualiza al iniciar y cada 30 segundos, en lotes de hasta 20 eventos pendientes. Solo indexa eventos publicados, aprobados y vigentes. Cambios nuevos pueden tardar varios ciclos si hay muchos eventos pendientes. `POST /api/Chat/reindexar` procesa un lote manualmente y exige un administrador activo; en Development admite X-User-Email como el resto de la aplicación.
 
 Se usa un bloqueo transaccional de PostgreSQL para coordinar procesos e instancias y un upsert para reemplazar el fragmento sin duplicados. Se registra el instante anterior a leer los eventos: si se edita un evento durante la generación, su versión del índice queda obsoleta y se excluye de las búsquedas hasta reindexarla. Las escrituras de eventos deben actualizar `FechaActualizacion`, como hacen los repositorios actuales. Escrituras directas a BD deben respetar esta regla.
 
@@ -23,6 +23,13 @@ El identificador del índice incluye una versión interna y el modelo para inval
 `POST /api/Chat/chat` recibe `{ "message": "..." }`. Filtra en PostgreSQL por publicación, moderación, vigencia, modelo y actualidad del índice. pgvector calcula la distancia coseno; se seleccionan únicamente fuentes que superen el umbral y dentro de TopK. Si no hay fuentes relevantes actualizadas, no se invoca al LLM.
 
 Descripción, horario UTC, sede, dirección, aforo y precio se leen del evento actual. Cupos = aforo menos compras confirmadas, con mínimo cero; la misma consulta SQL obtiene estos datos. La respuesta informa el instante de consulta, score, fuentes y tecnología de recuperación. Los cupos pueden cambiar después de consultar; esta información no constituye una reserva.
+
+## Agente de Eventia
+
+- `POST /api/Chat/agente` requiere una cuenta activa. Acepta `message`, `history` y, para continuar una reserva, `contextoReserva`.
+- El agente cruza el índice con datos vigentes del catálogo. Puede comparar eventos por presupuesto y cupos, consultar las reservas y avisos del usuario autenticado y trasladar una idea al formulario de eventos.
+- `POST /api/Chat/agente/reserva` recibe `eventoId` y `cantidad`, vuelve a validar la disponibilidad y devuelve la selección. La confirmación de la compra sigue en el flujo de reservas.
+- `POST /api/Evento/borrador-ia` genera un borrador editable para un organizador activo. La publicación sigue el flujo habitual de aprobación.
 
 ## Instrucciones y fallos
 

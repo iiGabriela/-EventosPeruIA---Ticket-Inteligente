@@ -54,10 +54,12 @@ public class RecomendacionService : IRecomendacionService
 
         var candidatosPersonalizados = await _recomendacionRepository.ObtenerEventosPorCategorias(
             categoriasAfinidad,
-            Math.Min(cantidad * 5, 100));
+            cantidad,
+            categoriasPorInteres,
+            categoriasPorCompra,
+            eventosComprados);
 
         var personalizados = candidatosPersonalizados
-            .Where(e => !eventosComprados.Contains(e.EventoId))
             .Select(e => new
             {
                 Evento = e,
@@ -68,6 +70,7 @@ public class RecomendacionService : IRecomendacionService
             .ThenByDescending(e => e.Puntaje)
             .ThenByDescending(e => e.Evento.EntradasVendidas)
             .ThenBy(e => e.Evento.FechaInicio)
+            .ThenBy(e => e.Evento.EventoId)
             .Select(e => Mapear(e.Evento, e.Puntaje, ConstruirMotivo(categoriasPorInteres.Contains(e.Evento.CategoriaId), categoriasPorCompra.Contains(e.Evento.CategoriaId))))
             .Take(cantidad)
             .ToList();
@@ -78,13 +81,11 @@ public class RecomendacionService : IRecomendacionService
 
         var faltantes = cantidad - personalizados.Count;
         var populares = faltantes > 0
-            ? await _recomendacionRepository.ObtenerEventosPopulares(faltantes * 3, idsSeleccionados)
+            ? await _recomendacionRepository.ObtenerEventosPopulares(faltantes, idsSeleccionados)
             : new List<RecomendacionEventoItem>();
 
         var recomendaciones = personalizados
             .Concat(populares
-                .Where(e => !idsSeleccionados.Contains(e.EventoId))
-                .Take(faltantes)
                 .Select(e => Mapear(e, 0, ConstruirMotivoPopular(e))))
             .ToList();
 

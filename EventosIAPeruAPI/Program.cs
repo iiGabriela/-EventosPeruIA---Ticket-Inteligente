@@ -145,9 +145,23 @@ var chatModel = builder.Configuration[prefix + "ChatModel"]
     ?? (chatProvider == "Ollama" ? "qwen2.5:7b" : "gemini-3.5-flash-lite");
 var chatApiKey = builder.Configuration[prefix + "ApiKey"];
 if (string.IsNullOrWhiteSpace(chatApiKey)) chatApiKey = chatProvider == "Ollama" ? "ollama" : "sin-configurar";
-var chatClient = new ChatClient(chatModel, new ApiKeyCredential(chatApiKey), new OpenAIClientOptions { Endpoint = new Uri(chatEndpoint), NetworkTimeout = TimeSpan.FromSeconds(25) });
 // El controller usa IChatClient: cambiar de proveedor no modifica el flujo de recuperación.
-builder.Services.AddSingleton<IChatClient>(chatClient.AsIChatClient());
+IChatClient CrearClienteChat(bool conservarFirmas)
+{
+    var options = new OpenAIClientOptions
+    {
+        Endpoint = new Uri(chatEndpoint),
+        NetworkTimeout = TimeSpan.FromSeconds(25)
+    };
+    if (conservarFirmas)
+        options.AddPolicy(new GeminiToolSignaturePolicy(), System.ClientModel.Primitives.PipelinePosition.PerCall);
+    return new ChatClient(chatModel, new ApiKeyCredential(chatApiKey), options).AsIChatClient();
+}
+
+if (chatProvider == "Gemini")
+    builder.Services.AddScoped<IChatClient>(_ => CrearClienteChat(conservarFirmas: true));
+else
+    builder.Services.AddSingleton<IChatClient>(_ => CrearClienteChat(conservarFirmas: false));
 // Los embeddings se generan con Ollama y se guardan en PostgreSQL/pgvector.
 builder.Services.AddHttpClient("embeddings", client => client.Timeout = TimeSpan.FromSeconds(60));
 builder.Services.AddScoped<EventoRagIndex>();

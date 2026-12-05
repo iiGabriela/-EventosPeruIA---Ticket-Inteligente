@@ -49,16 +49,24 @@ public class RecomendacionRepository : IRecomendacionRepository
         };
     }
 
-    public async Task<List<RecomendacionEventoItem>> ObtenerEventosPorCategorias(IEnumerable<int> categoriaIds, int limite)
+    public async Task<List<RecomendacionEventoItem>> ObtenerEventosPorCategorias(IEnumerable<int> categoriaIds,
+        int limite, IEnumerable<int> categoriasInteres, IEnumerable<int> categoriasCompradas,
+        IEnumerable<int> excluirEventoIds)
     {
         var ids = categoriaIds.Distinct().ToList();
         if (ids.Count == 0)
             return new List<RecomendacionEventoItem>();
 
+        var intereses = categoriasInteres.Distinct().ToList();
+        var compras = categoriasCompradas.Distinct().ToList();
+        var excluidos = excluirEventoIds.Distinct().ToList();
         var query = CrearConsultaBase()
             .Where(e => ids.Contains(e.CategoriaId));
 
-        return await AplicarOrden(query, limite).ToListAsync();
+        if (excluidos.Count > 0)
+            query = query.Where(e => !excluidos.Contains(e.EventoId));
+
+        return await AplicarOrden(query, limite, intereses, compras).ToListAsync();
     }
 
     public async Task<List<RecomendacionEventoItem>> ObtenerEventosPopulares(int limite, IEnumerable<int> excluirEventoIds)
@@ -69,7 +77,7 @@ public class RecomendacionRepository : IRecomendacionRepository
         if (idsExcluidos.Count > 0)
             query = query.Where(e => !idsExcluidos.Contains(e.EventoId));
 
-        return await AplicarOrden(query, limite).ToListAsync();
+        return await AplicarOrden(query, limite, new List<int>(), new List<int>()).ToListAsync();
     }
 
     private IQueryable<EventoRecomendacionProjection> CrearConsultaBase()
@@ -114,12 +122,17 @@ public class RecomendacionRepository : IRecomendacionRepository
 
     private static IQueryable<RecomendacionEventoItem> AplicarOrden(
         IQueryable<EventoRecomendacionProjection> query,
-        int limite)
+        int limite,
+        List<int> intereses,
+        List<int> compras)
     {
         return query
             .OrderByDescending(e => e.CuposDisponibles > 0)
+            .ThenByDescending(e => intereses.Contains(e.CategoriaId))
+            .ThenByDescending(e => compras.Contains(e.CategoriaId))
             .ThenByDescending(e => e.EntradasVendidas)
             .ThenBy(e => e.FechaInicio)
+            .ThenBy(e => e.EventoId)
             .Take(limite)
             .Select(e => new RecomendacionEventoItem
             {

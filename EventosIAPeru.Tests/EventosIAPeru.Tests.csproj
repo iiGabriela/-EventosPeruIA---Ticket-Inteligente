@@ -21,6 +21,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\EventosIAPeru.Core\EventosIAPeru.Core.csproj" />
+    <ProjectReference Include="..\EventosIAPeruAPI\EventosIAPeru.API.csproj" />
   </ItemGroup>
 
 </Project>
