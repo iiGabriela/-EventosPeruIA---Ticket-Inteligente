@@ -7,6 +7,8 @@ namespace EventosIAPeru.Core.Core.Services;
 
 public class NotificacionService : INotificacionService
 {
+    public const string CambioEventoTitulo = "Cambio importante en tu evento";
+    public const string CancelacionEventoTitulo = "Evento cancelado";
     private const string RecordatorioTitulo = "Recordatorio de evento";
     private const string PrioridadInformativa = "INFORMATIVO";
     private const string PrioridadPrioritaria = "PRIORITARIO";
@@ -114,6 +116,10 @@ public class NotificacionService : INotificacionService
         if (!cambioFecha && !cambioUbicacion)
             return;
 
+        // Un recordatorio con la fecha anterior deja de ser válido.
+        if (eventoAnterior.FechaInicio != eventoActualizado.FechaInicio)
+            await _notificacionRepository.EliminarRecordatoriosEvento(eventoActualizado.EventoId);
+
         var cambios = new List<string>();
         if (cambioFecha)
             cambios.Add($"la nueva fecha es {eventoActualizado.FechaInicio:dd/MM/yyyy HH:mm}");
@@ -126,7 +132,7 @@ public class NotificacionService : INotificacionService
         {
             UsuarioId = usuarioId,
             EventoId = eventoActualizado.EventoId,
-            Titulo = "Cambio importante en tu evento",
+            Titulo = CambioEventoTitulo,
             Mensaje = $"El evento \"{eventoActualizado.Nombre}\" fue actualizado: {string.Join(" y ", cambios)}.",
             Prioridad = PrioridadPrioritaria,
             Leida = false,
@@ -138,13 +144,15 @@ public class NotificacionService : INotificacionService
 
     public async Task NotificarCancelacionEvento(Evento evento)
     {
+        await _notificacionRepository.EliminarRecordatoriosEvento(evento.EventoId);
+
         var usuarios = await _notificacionRepository.GetUsuariosConCompraConfirmada(evento.EventoId);
         var ahora = DateTime.UtcNow;
         var notificaciones = usuarios.Select(usuarioId => new Notificacion
         {
             UsuarioId = usuarioId,
             EventoId = evento.EventoId,
-            Titulo = "Evento cancelado",
+            Titulo = CancelacionEventoTitulo,
             Mensaje = $"El evento \"{evento.Nombre}\" fue cancelado por el organizador.",
             Prioridad = PrioridadPrioritaria,
             Leida = false,

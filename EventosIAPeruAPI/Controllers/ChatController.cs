@@ -90,7 +90,9 @@ public sealed class ChatController(EventosPeruIAContext db, IChatClient chat, Ev
                 fragmento = x.Evento.Descripcion, // La descripción y los demás datos se leen del evento actual en BD.
                 x.Evento.FechaInicio, x.Evento.FechaFin, x.Evento.Sede, x.Evento.Direccion, x.Evento.AforoTotal, x.Evento.Precio,
                 // Las compras solo aportan la cantidad vendida; no se envían datos de los compradores.
-                cuposDisponibles = Math.Max(0, x.Evento.AforoTotal - (x.Evento.Compra.Where(c => c.Estado == "CONFIRMADA").Sum(c => (int?)c.Cantidad) ?? 0)),
+                cuposDisponibles = x.Evento.AforoTotal - (x.Evento.Compra.Where(c => c.Estado == "CONFIRMADA").Sum(c => (int?)c.Cantidad) ?? 0) > 0
+                    ? x.Evento.AforoTotal - (x.Evento.Compra.Where(c => c.Estado == "CONFIRMADA").Sum(c => (int?)c.Cantidad) ?? 0)
+                    : 0,
                 score = x.Modelo == model ? 1 - x.Embedding.CosineDistance(vector) : -1
             });
         var topK = Math.Clamp(config.GetValue("AI:TopK", 5), 1, 10);
